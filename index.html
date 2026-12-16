@@ -2,6 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X video indir</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -88,11 +89,11 @@ function link(host,id,n){return 'https://'+host+'/i/status/'+id+'/video/'+n}
 const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>';
 function show(r){
   const main=link('d.fixupx.com',r.id,r.n);
-  const chips=[1,2,3,4].map(n=>'<a class="chip" target="_blank" rel="noopener" href="'+link('d.fixupx.com',r.id,n)+'">'+n+'</a>').join('');
-  out.innerHTML='<div class="card"><a class="btn" id="go" target="_blank" rel="noopener" href="'+main+'">'+ico+'Videoyu aç</a>'
+  const chips=[1,2,3,4].map(n=>'<a class="chip" target="_blank" rel="noopener noreferrer" href="'+link('d.fixupx.com',r.id,n)+'">'+n+'</a>').join('');
+  out.innerHTML='<div class="card"><a class="btn" id="go" target="_blank" rel="noopener noreferrer" href="'+main+'">'+ico+'Videoyu aç</a>'
    +'<p class="meta">Açılınca videodaki ⋮ menüsünden İndir\'i seç.</p>'
    +'<div class="more"><span>Gönderide birden çok video varsa:</span>'+chips+'</div>'
-   +'<a class="alt" target="_blank" rel="noopener" href="'+link('d.fxtwitter.com',r.id,r.n)+'">Açılmazsa yedek bağlantı</a></div>';
+   +'<a class="alt" target="_blank" rel="noopener noreferrer" href="'+link('d.fxtwitter.com',r.id,r.n)+'">Açılmazsa yedek bağlantı</a></div>';
 }
 f.addEventListener('submit',ev=>{
   ev.preventDefault(); e.textContent=''; out.innerHTML='';
