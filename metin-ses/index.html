@@ -79,7 +79,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-vis
   <div class="card">
     <label for="voice">Ses</label>
     <select id="voice"></select>
-    <p class="warn hide" id="noTr">Telefonda Türkçe ses bulunamadı. Telefon ayarlarında "Metin okuma" (Google Konuşma Hizmetleri) bölümünden Türkçe ses verisini indirebilirsin.</p>
+    <p class="warn hide" id="noTr">Listede Türkçe ses görünmüyor. "Otomatik Türkçe" yine de Türkçe okumayı dener. Olmazsa telefon ayarlarında "Metin okuma çıkışı" bölümünden Türkçe ses verisini indir.</p>
     <p class="warn hide" id="noTts">Bu tarayıcı sesli okumayı desteklemiyor. Chrome ile aç.</p>
     <div style="margin-top:14px">
       <div class="rate"><span class="lab" style="margin:0">Hız</span><b id="rateV">1,0×</b></div>
@@ -186,7 +186,7 @@ function loadVoices() {
   if (!list.length) return;
   voices = list.slice().sort((a, b) => langRank(a) - langRank(b) || (b.localService - a.localService) || a.name.localeCompare(b.name));
   const saved = store.get('voice', '');
-  let html = '', groups = { 0: 'Türkçe', 1: 'İngilizce', 2: 'Diğer diller' }, last = -1;
+  let html = '<option value="auto">Otomatik Türkçe (telefonun varsayılan sesi)</option>', groups = { 0: 'Türkçe', 1: 'İngilizce', 2: 'Diğer diller' }, last = -1;
   voices.forEach((v, i) => {
     const g = langRank(v);
     if (g !== last) { if (last !== -1) html += '</optgroup>'; html += '<optgroup label="' + groups[g] + '">'; last = g; }
@@ -195,9 +195,9 @@ function loadVoices() {
   });
   html += '</optgroup>';
   voiceSel.innerHTML = html;
-  let pick = voices.findIndex(v => v.voiceURI === saved);
-  if (pick < 0) pick = 0;
-  voiceSel.value = String(pick);
+  let pick = saved === 'auto' ? -1 : voices.findIndex(v => v.voiceURI === saved);
+  if (pick < 0 && saved !== 'auto' && langRank(voices[0]) === 0) pick = 0;
+  voiceSel.value = pick < 0 ? 'auto' : String(pick);
   $('noTr').classList.toggle('hide', voices.some(v => langRank(v) === 0));
 }
 if (!synth || !window.SpeechSynthesisUtterance) {
@@ -207,10 +207,10 @@ if (!synth || !window.SpeechSynthesisUtterance) {
   voiceSel.innerHTML = '<option>Sesler yükleniyor…</option>';
   loadVoices();
   synth.addEventListener?.('voiceschanged', loadVoices);
-  let tries = 0; const t = setInterval(() => { if (voices.length || ++tries > 20) { clearInterval(t); if (!voices.length) { voiceSel.innerHTML = '<option value="">Telefonun varsayılan sesi</option>'; } } else loadVoices(); }, 250);
+  let tries = 0; const t = setInterval(() => { if (voices.length || ++tries > 20) { clearInterval(t); if (!voices.length) { voiceSel.innerHTML = '<option value="auto">Otomatik Türkçe (telefonun varsayılan sesi)</option>'; } } else loadVoices(); }, 250);
 }
 voiceSel.addEventListener('change', () => {
-  const v = voices[+voiceSel.value]; if (v) store.set('voice', v.voiceURI);
+  const v = voices[+voiceSel.value]; store.set('voice', v ? v.voiceURI : 'auto');
   if (state === 'playing') { const i = idx; synth.cancel(); speakFrom(i); }
 });
 
