@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X video indir</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#c8371e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#14110f,#f1eeea);--mute:light-dark(#5e5852,#b3aca4);--line:light-dark(#d3cec7,#3a3531);--acc:#c8371e;--accInk:#fff;--ok:light-dark(#1d6b3a,#7fd39c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:34px;line-height:1.05;margin:0 0 8px;font-weight:700}
+.sub{color:var(--mute);margin:0 0 22px}
+form{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+label{display:block;font-weight:600;margin-bottom:8px}
+.row{display:flex;gap:8px}
+input{flex:1;font:inherit;font-size:16px;padding:14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:52px}
+input:focus{outline:none;border-color:var(--acc)}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:12px;min-height:52px;padding:0 18px;cursor:pointer}
+button[type=submit]{background:var(--ink);color:var(--bg)}
+.clr{background:transparent;color:var(--mute);border:2px solid var(--line);padding:0 14px}
+button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.err{color:var(--acc);font-weight:600;margin:12px 0 0;min-height:1em}
+#out{margin-top:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--acc);color:var(--accInk);text-decoration:none;font-size:20px;min-height:64px;width:100%}
+.btn svg{width:26px;height:26px}
+.meta{color:var(--mute);font-size:14px;margin:10px 0 0;overflow-wrap:anywhere}
+.more{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.more span{color:var(--mute);font-size:15px;margin-right:4px}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-width:52px;min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600}
+.alt{display:inline-block;margin-top:12px;color:var(--mute);font-size:15px}
+ol{padding-left:22px;margin:14px 0 0}
+ol li{margin:6px 0}
+h2{font-size:20px;margin:30px 0 6px}
+.note{color:var(--mute);font-size:15px}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<main>
+<h1>X video indir</h1>
+<p class="sub">Gönderinin bağlantısını yapıştır, videoyu tek dokunuşla aç ve indir.</p>
+
+<form id="f" autocomplete="off">
+  <label for="u">Gönderi bağlantısı</label>
+  <div class="row">
+    <input id="u" type="url" inputmode="url" placeholder="https://x.com/…/status/…" enterkeyhint="go">
+    <button type="button" class="clr" id="c" aria-label="Temizle">✕</button>
+  </div>
+  <button type="submit" style="width:100%;margin-top:10px">Videoyu bul</button>
+  <p class="err" id="e" role="alert"></p>
+</form>
+
+<div id="out" aria-live="polite"></div>
+
+<h2>Nasıl indirilir</h2>
+<ol>
+  <li>X'te gönderide <b>Paylaş</b> → <b>Bağlantıyı kopyala</b>.</li>
+  <li>Buraya yapıştır, <b>Videoyu bul</b>'a dokun.</li>
+  <li><b>Videoyu aç</b>'a dokun. Video Chrome'da açılır.</li>
+  <li>Videonun üstündeki <b>⋮</b> menüsünden <b>İndir</b>'i seç. Video Galeri'de ve İndirilenler'de görünür.</li>
+</ol>
+<p class="note">Video en yüksek kalitede açılır. Sadece herkese açık hesapların videoları çalışır. Video adresini FxTwitter adlı ücretsiz servis bulur; servis kapanırsa yedek bağlantıyı dene.</p>
+</main>
+<script>
+{
+const f=document.getElementById('f'),u=document.getElementById('u'),e=document.getElementById('e'),out=document.getElementById('out'),c=document.getElementById('c');
+const hosts=/(^|\.)(x\.com|twitter\.com|fxtwitter\.com|fixupx\.com|vxtwitter\.com|fixvx\.com)$/i;
+function parse(s){
+  s=(s||'').trim();
+  const m=s.match(/https?:\/\/[^\s]+/i); if(m)s=m[0];
+  if(!/^https?:\/\//i.test(s))s='https://'+s;
+  let url; try{url=new URL(s)}catch(_){return null}
+  if(!hosts.test(url.hostname))return null;
+  const p=url.pathname.match(/\/status(?:es)?\/(\d{5,25})(?:\/(?:video|photo)\/(\d))?/i);
+  if(!p)return null;
+  return {id:p[1],n:p[2]||'1'};
+}
+function link(host,id,n){return 'https://'+host+'/i/status/'+id+'/video/'+n}
+const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>';
+function show(r){
+  const main=link('d.fixupx.com',r.id,r.n);
+  const chips=[1,2,3,4].map(n=>'<a class="chip" target="_blank" rel="noopener" href="'+link('d.fixupx.com',r.id,n)+'">'+n+'</a>').join('');
+  out.innerHTML='<div class="card"><a class="btn" id="go" target="_blank" rel="noopener" href="'+main+'">'+ico+'Videoyu aç</a>'
+   +'<p class="meta">Açılınca videodaki ⋮ menüsünden İndir\'i seç.</p>'
+   +'<div class="more"><span>Gönderide birden çok video varsa:</span>'+chips+'</div>'
+   +'<a class="alt" target="_blank" rel="noopener" href="'+link('d.fxtwitter.com',r.id,r.n)+'">Açılmazsa yedek bağlantı</a></div>';
+}
+f.addEventListener('submit',ev=>{
+  ev.preventDefault(); e.textContent=''; out.innerHTML='';
+  const r=parse(u.value);
+  if(!r){e.textContent='Bu bir X gönderi bağlantısına benzemiyor. Örnek: x.com/kullanici/status/123…';return}
+  show(r);
+  const g=document.getElementById('go'); if(g)g.focus();
+});
+u.addEventListener('paste',()=>setTimeout(()=>{if(parse(u.value))f.requestSubmit()},0));
+c.addEventListener('click',()=>{u.value='';out.innerHTML='';e.textContent='';u.focus()});
+}
+</script>
+</body>
+</html>
