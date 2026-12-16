@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metin ve Ses</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1856aa">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9ebee,#131518);--panel:light-dark(#fff,#1d2025);--ink:light-dark(#11141a,#eef0f3);--mute:light-dark(#555c66,#a9b0ba);--line:light-dark(#d2d6dc,#353a42);--acc:light-dark(#1856aa,#6ea4ec);--accInk:light-dark(#fff,#0b1626);--ok:light-dark(#1d6b3a,#7fd39c);--bad:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:22px 16px 48px}
+h1{font-size:30px;line-height:1.1;margin:0 0 16px;font-weight:700}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px;margin-bottom:16px;position:sticky;top:8px;z-index:2}
+.tabs button{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:11px;min-height:48px;background:transparent;color:var(--mute);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--acc);color:var(--accInk)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.card+.card{margin-top:12px}
+label,.lab{display:block;font-weight:600;margin:0 0 8px}
+textarea{width:100%;font:inherit;font-size:17px;line-height:1.5;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);resize:vertical;min-height:170px}
+textarea:focus,select:focus{outline:none;border-color:var(--acc)}
+select{width:100%;font:inherit;font-size:16px;padding:0 12px;min-height:50px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--acc);height:36px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rate{display:flex;justify-content:space-between;align-items:baseline}
+.rate b{font-variant-numeric:tabular-nums}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;min-height:52px;padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:disabled{opacity:.45;cursor:default}
+button svg{width:22px;height:22px;flex:none}
+.big{background:var(--acc);color:var(--accInk);font-size:19px;min-height:62px;width:100%}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.ctrl{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.row button{flex:1 1 auto}
+button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.note{color:var(--mute);font-size:15px;margin:10px 0 0}
+.warn{color:var(--bad);font-weight:600;font-size:15px;margin:10px 0 0}
+.now{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--bg);border-left:4px solid var(--acc);font-size:16px;display:none}
+.now small{display:block;color:var(--mute);font-size:13px;font-weight:600}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick label{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:96px;border-radius:14px;border:2px dashed var(--line);font-weight:700;cursor:pointer;text-align:center;padding:8px}
+.pick label svg{width:30px;height:30px;color:var(--acc)}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+#prev{display:none;width:100%;max-height:260px;object-fit:contain;border-radius:12px;background:var(--bg);margin-top:12px}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:12px;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.st{color:var(--mute);font-size:15px;margin:8px 0 0;min-height:1.2em}
+.hide{display:none!important}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main>
+<h1>Metin ve Ses</h1>
+
+<div class="tabs" role="tablist">
+  <button role="tab" id="t-ses" aria-controls="p-ses" aria-selected="true">Metni sese çevir</button>
+  <button role="tab" id="t-foto" aria-controls="p-foto" aria-selected="false">Fotoğraftan yazıya</button>
+</div>
+
+<!-- METNİ SESE ÇEVİR -->
+<section id="p-ses" role="tabpanel" aria-labelledby="t-ses">
+  <div class="card">
+    <label for="txt">Okunacak metin</label>
+    <textarea id="txt" placeholder="Metni buraya yaz ya da yapıştır"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="ghost" id="paste" type="button">Yapıştır</button>
+      <button class="ghost" id="clr" type="button">Temizle</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label for="voice">Ses</label>
+    <select id="voice"></select>
+    <p class="warn hide" id="noTr">Telefonda Türkçe ses bulunamadı. Telefon ayarlarında "Metin okuma" (Google Konuşma Hizmetleri) bölümünden Türkçe ses verisini indirebilirsin.</p>
+    <p class="warn hide" id="noTts">Bu tarayıcı sesli okumayı desteklemiyor. Chrome ile aç.</p>
+    <div style="margin-top:14px">
+      <div class="rate"><span class="lab" style="margin:0">Hız</span><b id="rateV">1,0×</b></div>
+      <input type="range" id="rate" min="0.5" max="2" step="0.1" value="1" aria-label="Okuma hızı">
+    </div>
+    <div class="ctrl">
+      <button class="big" id="play" type="button"></button>
+      <button class="ghost" id="stop" type="button" aria-label="Durdur" disabled>
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Durdur
+      </button>
+    </div>
+    <div class="now" id="now"><small id="nowN"></small><span id="nowT"></span></div>
+  </div>
+  <p class="note">Ses dosyası olarak kaydetme bu sayfada mümkün değil: telefonun okuma sesi doğrudan hoparlöre gider, sayfa onu dosyaya alamaz.</p>
+</section>
+
+<!-- FOTOĞRAFTAN YAZIYA -->
+<section id="p-foto" role="tabpanel" aria-labelledby="t-foto" hidden>
+  <div class="card">
+    <div class="pick">
+      <label>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>
+        Fotoğraf çek
+        <input type="file" id="cam" accept="image/*" capture="environment">
+      </label>
+      <label>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>
+        Galeriden seç
+        <input type="file" id="gal" accept="image/*">
+      </label>
+    </div>
+    <div style="margin-top:14px">
+      <label for="lang">Yazının dili</label>
+      <select id="lang">
+        <option value="tur+eng">Türkçe ve İngilizce</option>
+        <option value="tur">Sadece Türkçe</option>
+        <option value="eng">Sadece İngilizce</option>
+      </select>
+    </div>
+    <img id="prev" alt="Seçilen fotoğraf">
+    <div class="bar" id="bar"><i id="barI"></i></div>
+    <p class="st" id="st" aria-live="polite"></p>
+    <p class="note">Fotoğraf telefonunda işlenir, hiçbir yere gönderilmez. İlk kullanımda okuma motoru bir kez indirilir (birkaç MB).</p>
+  </div>
+
+  <div class="card hide" id="resCard">
+    <label for="res">Bulunan yazı (düzeltebilirsin)</label>
+    <textarea id="res"></textarea>
+    <div class="row">
+      <button class="big" id="speakRes" type="button" style="flex-basis:100%">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>Sesli oku
+      </button>
+      <button class="ghost" id="copy" type="button">Kopyala</button>
+      <button class="ghost" id="join" type="button">Satırları birleştir</button>
+    </div>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js" defer></script>
+<script>
+const $ = id => document.getElementById(id);
+const store = { get(k, d) { try { const v = localStorage.getItem('ms_' + k); return v === null ? d : v; } catch { return d; } },
+                set(k, v) { try { localStorage.setItem('ms_' + k, v); } catch {} } };
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 1800); }
+
+/* ---------- Sekmeler ---------- */
+function showTab(name, push) {
+  for (const n of ['ses', 'foto']) {
+    $('t-' + n).setAttribute('aria-selected', n === name);
+    $('p-' + n).hidden = n !== name;
+  }
+  if (push && location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+}
+$('t-ses').onclick = () => showTab('ses', true);
+$('t-foto').onclick = () => showTab('foto', true);
+showTab(location.hash === '#foto' ? 'foto' : 'ses');
+
+/* ---------- Metni sese çevir ---------- */
+const synth = window.speechSynthesis;
+const txt = $('txt'), voiceSel = $('voice'), rate = $('rate');
+const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>';
+let voices = [], chunks = [], idx = 0, state = 'idle', gen = 0, keepAlive = null;
+
+txt.value = store.get('text', '');
+rate.value = store.get('rate', '1');
+const fmtRate = () => $('rateV').textContent = Number(rate.value).toFixed(1).replace('.', ',') + '×';
+fmtRate();
+txt.addEventListener('input', () => { store.set('text', txt.value); if (state !== 'idle') stop(); });
+rate.addEventListener('input', () => { fmtRate(); store.set('rate', rate.value); });
+rate.addEventListener('change', () => { if (state === 'playing') { const i = idx; synth.cancel(); speakFrom(i); } });
+
+function langRank(v) {
+  const l = (v.lang || '').toLowerCase().replace('_', '-');
+  if (l.startsWith('tr')) return 0;
+  if (l.startsWith('en')) return 1;
+  return 2;
+}
+function loadVoices() {
+  if (!synth) return;
+  const list = synth.getVoices();
+  if (!list.length) return;
+  voices = list.slice().sort((a, b) => langRank(a) - langRank(b) || (b.localService - a.localService) || a.name.localeCompare(b.name));
+  const saved = store.get('voice', '');
+  let html = '', groups = { 0: 'Türkçe', 1: 'İngilizce', 2: 'Diğer diller' }, last = -1;
+  voices.forEach((v, i) => {
+    const g = langRank(v);
+    if (g !== last) { if (last !== -1) html += '</optgroup>'; html += '<optgroup label="' + groups[g] + '">'; last = g; }
+    const name = v.name.replace(/</g, '&lt;') + ' (' + v.lang + ')';
+    html += '<option value="' + i + '">' + name + '</option>';
+  });
+  html += '</optgroup>';
+  voiceSel.innerHTML = html;
+  let pick = voices.findIndex(v => v.voiceURI === saved);
+  if (pick < 0) pick = 0;
+  voiceSel.value = String(pick);
+  $('noTr').classList.toggle('hide', voices.some(v => langRank(v) === 0));
+}
+if (!synth || !window.SpeechSynthesisUtterance) {
+  $('noTts').classList.remove('hide');
+  voiceSel.innerHTML = '<option>Ses yok</option>';
+} else {
+  voiceSel.innerHTML = '<option>Sesler yükleniyor…</option>';
+  loadVoices();
+  synth.addEventListener?.('voiceschanged', loadVoices);
+  let tries = 0; const t = setInterval(() => { if (voices.length || ++tries > 20) { clearInterval(t); if (!voices.length) { voiceSel.innerHTML = '<option value="">Telefonun varsayılan sesi</option>'; } } else loadVoices(); }, 250);
+}
+voiceSel.addEventListener('change', () => {
+  const v = voices[+voiceSel.value]; if (v) store.set('voice', v.voiceURI);
+  if (state === 'playing') { const i = idx; synth.cancel(); speakFrom(i); }
+});
+
+// Metni kısa parçalara böl: uzun metinlerde Chrome'un okumayı yarıda kesmesini önler ve duraklat/devam ettir'i sağlam yapar.
+function split(text) {
+  const out = [];
+  const parts = text.replace(/\r/g, '').split(/(?<=[.!?…])\s+|\n+/);
+  for (let p of parts) {
+    p = p.replace(/\s+/g, ' ').trim();
+    if (!p) continue;
+    while (p.length > 220) {
+      let cut = p.lastIndexOf(', ', 220);
+      if (cut < 80) cut = p.lastIndexOf(' ', 220);
+      if (cut < 40) cut = 220;
+      out.push(p.slice(0, cut + 1).trim()); p = p.slice(cut + 1).trim();
+    }
+    if (p) out.push(p);
+  }
+  return out;
+}
+
+function setUI() {
+  const btn = $('play');
+  if (state === 'playing') btn.innerHTML = ICON_PAUSE + 'Duraklat';
+  else if (state === 'paused') btn.innerHTML = ICON_PLAY + 'Devam et';
+  else btn.innerHTML = ICON_PLAY + 'Sesli oku';
+  $('stop').disabled = state === 'idle';
+  const now = $('now');
+  if (state === 'idle' || !chunks.length) { now.style.display = 'none'; return; }
+  now.style.display = 'block';
+  $('nowN').textContent = 'Bölüm ' + (idx + 1) + ' / ' + chunks.length + (state === 'paused' ? ' · duraklatıldı' : '');
+  $('nowT').textContent = chunks[idx];
+}
+
+function speakFrom(i) {
+  if (i >= chunks.length) { stop(); return; }
+  idx = i; state = 'playing'; setUI();
+  const my = ++gen;
+  const u = new SpeechSynthesisUtterance(chunks[i]);
+  const v = voices[+voiceSel.value];
+  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'tr-TR';
+  u.rate = Number(rate.value);
+  u.onend = () => { if (my === gen && state === 'playing') speakFrom(i + 1); };
+  u.onerror = e => {
+    if (my !== gen || e.error === 'interrupted' || e.error === 'canceled') return;
+    stop(); toast('Okuma durdu: ' + e.error);
+  };
+  synth.speak(u);
+}
+
+function play() {
+  if (!synth) return;
+  if (state === 'playing') { // duraklat
+    state = 'paused'; gen++; synth.cancel(); setUI(); return;
+  }
+  if (state === 'paused') { synth.cancel(); speakFrom(idx); return; }
+  chunks = split(txt.value);
+  if (!chunks.length) { toast('Önce bir metin yaz'); txt.focus(); return; }
+  synth.cancel();
+  speakFrom(0);
+  clearInterval(keepAlive);
+  // Bazı Chrome sürümlerinde uzun okuma kendiliğinden askıda kalır; ara ara dürt.
+  keepAlive = setInterval(() => { if (state === 'playing' && synth.paused) synth.resume(); }, 5000);
+}
+function stop() {
+  gen++; state = 'idle'; idx = 0;
+  if (synth) synth.cancel();
+  clearInterval(keepAlive);
+  setUI();
+}
+$('play').onclick = play;
+$('stop').onclick = stop;
+$('clr').onclick = () => { stop(); txt.value = ''; store.set('text', ''); txt.focus(); };
+$('paste').onclick = async () => {
+  try { const t = await navigator.clipboard.readText(); if (t) { stop(); txt.value = t; store.set('text', t); } else toast('Panoda metin yok'); }
+  catch { toast('Yapıştırma izni verilmedi. Kutuya basılı tutup Yapıştır de.'); txt.focus(); }
+};
+setUI();
+window.addEventListener('pagehide', () => synth && synth.cancel());
+
+/* ---------- Fotoğraftan yazıya ---------- */
+let worker = null, workerLang = '', busy = false;
+const STATUS = {
+  'loading tesseract core': 'Okuma motoru yükleniyor',
+  'initializing tesseract': 'Okuma motoru hazırlanıyor',
+  'initialized tesseract': 'Okuma motoru hazır',
+  'loading language traineddata': 'Dil verisi yükleniyor (ilk seferde biraz sürer)',
+  'loaded language traineddata': 'Dil verisi yüklendi',
+  'initializing api': 'Hazırlanıyor',
+  'initialized api': 'Hazır',
+  'recognizing text': 'Yazı okunuyor'
+};
+function prog(pct, msg) {
+  $('bar').style.display = 'block';
+  $('barI').style.width = Math.round(pct) + '%';
+  $('st').textContent = msg + (pct > 0 && pct < 100 ? ' · %' + Math.round(pct) : '');
+}
+$('lang').value = store.get('lang', 'tur+eng');
+$('lang').addEventListener('change', () => store.set('lang', $('lang').value));
+
+async function getWorker(lang) {
+  if (worker && workerLang === lang) return worker;
+  if (worker) { try { await worker.terminate(); } catch {} worker = null; }
+  if (!window.Tesseract) throw new Error('Okuma motoru yüklenemedi. İnternet bağlantını kontrol et.');
+  worker = await Tesseract.createWorker(lang.split('+'), 1, {
+    logger: m => {
+      const label = STATUS[m.status] || 'Hazırlanıyor';
+      if (m.status === 'recognizing text') prog(40 + m.progress * 60, label);
+      else prog(Math.min(38, 5 + (m.progress || 0) * 30), label);
+    }
+  });
+  workerLang = lang;
+  return worker;
+}
+
+// Telefon fotoğrafları çok büyük: okumayı hızlandırmak için küçült (yazı okunur kalacak kadar).
+async function toCanvas(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch {
+    bmp = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('Bu dosya açılamadı. Bir fotoğraf seç.')); im.src = URL.createObjectURL(file); });
+  }
+  const w = bmp.width, h = bmp.height, max = 2400, s = Math.min(1, max / Math.max(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * s); c.height = Math.round(h * s);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(bmp, 0, 0, c.width, c.height);
+  return c;
+}
+
+function clean(t) {
+  return t.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+async function handleFile(file) {
+  if (!file || busy) return;
+  busy = true;
+  $('resCard').classList.add('hide');
+  const url = URL.createObjectURL(file);
+  const prev = $('prev'); prev.src = url; prev.style.display = 'block';
+  prog(2, 'Fotoğraf hazırlanıyor');
+  try {
+    const canvas = await toCanvas(file);
+    const w = await getWorker($('lang').value);
+    prog(40, 'Yazı okunuyor');
+    const { data } = await w.recognize(canvas);
+    const text = clean(data.text || '');
+    prog(100, text ? 'Bitti' : 'Bitti');
+    if (!text) {
+      $('st').textContent = 'Fotoğrafta yazı bulunamadı. Daha yakından, düz ve iyi ışıkta tekrar dene.';
+    } else {
+      $('st').textContent = 'Bitti. ' + text.split(/\s+/).length + ' kelime bulundu.';
+      $('res').value = text;
+      $('resCard').classList.remove('hide');
+      $('resCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  } catch (e) {
+    $('bar').style.display = 'none';
+    $('st').textContent = 'Olmadı: ' + (e && e.message ? e.message : e);
+    if (worker) { try { await worker.terminate(); } catch {} worker = null; }
+  } finally {
+    busy = false;
+    $('cam').value = ''; $('gal').value = '';
+  }
+}
+$('cam').addEventListener('change', e => handleFile(e.target.files[0]));
+$('gal').addEventListener('change', e => handleFile(e.target.files[0]));
+
+$('copy').onclick = async () => {
+  const t = $('res').value;
+  try { await navigator.clipboard.writeText(t); toast('Kopyalandı'); }
+  catch { $('res').select(); document.execCommand('copy'); toast('Kopyalandı'); }
+};
+$('join').onclick = () => {
+  // Paragraf aralarını koru, paragraf içindeki satır sonlarını boşluğa çevir; satır sonundaki tireyle bölünen kelimeleri birleştir.
+  $('res').value = $('res').value.split(/\n\s*\n/).map(p => p.replace(/-\n(?=\p{Ll})/gu, '').replace(/\s*\n\s*/g, ' ').trim()).join('\n\n');
+};
+$('speakRes').onclick = () => {
+  const t = $('res').value.trim();
+  if (!t) return;
+  stop();
+  txt.value = t; store.set('text', t);
+  showTab('ses', true);
+  window.scrollTo({ top: 0 });
+  play();
+};
+
+/* ---------- Ana ekrana eklenebilsin ---------- */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
