@@ -40,6 +40,15 @@ button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid va
 .alt{display:inline-block;margin-top:12px;color:var(--mute);font-size:15px}
 ol{padding-left:22px;margin:14px 0 0}
 ol li{margin:6px 0}
+.vid{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:14px}
+.vid img{width:96px;height:96px;object-fit:cover;border-radius:10px;background:var(--line)}
+.vid b{display:block;font-size:17px}.vid small{color:var(--mute);font-size:14px}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.st{color:var(--mute);font-size:15px;margin:8px 0 0;min-height:1.2em}
+.card+.card{margin-top:14px}
+button.btn{border:0}
+.chip{background:transparent;font:inherit;cursor:pointer}
 h2{font-size:20px;margin:30px 0 6px}
 .note{color:var(--mute);font-size:15px}
 @media(prefers-reduced-motion:no-preference){.card{animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
@@ -48,7 +57,7 @@ h2{font-size:20px;margin:30px 0 6px}
 <body>
 <main>
 <h1>X video indir</h1>
-<p class="sub">Gönderinin bağlantısını yapıştır, videoyu tek dokunuşla aç ve indir.</p>
+<p class="sub">Gönderinin bağlantısını yapıştır, videoyu tek dokunuşla telefona indir.</p>
 
 <form id="f" autocomplete="off">
   <label for="u">Gönderi bağlantısı</label>
@@ -65,11 +74,10 @@ h2{font-size:20px;margin:30px 0 6px}
 <h2>Nasıl indirilir</h2>
 <ol>
   <li>X'te gönderide <b>Paylaş</b> → <b>Bağlantıyı kopyala</b>.</li>
-  <li>Buraya yapıştır, <b>Videoyu bul</b>'a dokun.</li>
-  <li><b>Videoyu aç</b>'a dokun. Video Chrome'da açılır.</li>
-  <li>Videonun üstündeki <b>⋮</b> menüsünden <b>İndir</b>'i seç. Video Galeri'de ve İndirilenler'de görünür.</li>
+  <li>Buraya yapıştır. Video kendiliğinden bulunur.</li>
+  <li><b>İndir</b>'e dokun. Video telefonun İndirilenler klasörüne kaydedilir, Galeri'de de görünür.</li>
 </ol>
-<p class="note">Video en yüksek kalitede açılır. Sadece herkese açık hesapların videoları çalışır. Video adresini FxTwitter adlı ücretsiz servis bulur; servis kapanırsa yedek bağlantıyı dene.</p>
+<p class="note">Sadece herkese açık hesapların videoları çalışır. Video bilgisini FxTwitter adlı ücretsiz servis bulur; servis çalışmazsa sayfa videoyu tarayıcıda açma seçeneği sunar.</p>
 </main>
 <script>
 {
@@ -85,25 +93,80 @@ function parse(s){
   if(!p)return null;
   return {id:p[1],n:p[2]||'1'};
 }
-function link(host,id,n){return 'https://'+host+'/i/status/'+id+'/video/'+n}
+const el=(t,cls,txt)=>{const n=document.createElement(t);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
 const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>';
-function show(r){
-  const main=link('d.fixupx.com',r.id,r.n);
-  const chips=[1,2,3,4].map(n=>'<a class="chip" target="_blank" rel="noopener noreferrer" href="'+link('d.fixupx.com',r.id,n)+'">'+n+'</a>').join('');
-  out.innerHTML='<div class="card"><a class="btn" id="go" target="_blank" rel="noopener noreferrer" href="'+main+'">'+ico+'Videoyu aç</a>'
-   +'<p class="meta">Açılınca videodaki ⋮ menüsünden İndir\'i seç.</p>'
-   +'<div class="more"><span>Gönderide birden çok video varsa:</span>'+chips+'</div>'
-   +'<a class="alt" target="_blank" rel="noopener noreferrer" href="'+link('d.fxtwitter.com',r.id,r.n)+'">Açılmazsa yedek bağlantı</a></div>';
+const mb=b=>(b/1048576).toFixed(b<10485760?1:0)+' MB';
+const qname=f=>{const m=String(f.url).match(/\/(\d+)x(\d+)\//);if(m)return Math.min(+m[1],+m[2])+'p';return f.bitrate?Math.round(f.bitrate/1000)+' kbps':'video'};
+function directLink(id,n){return 'https://d.fixupx.com/i/status/'+id+'/video/'+n}
+function fallback(r,msg){
+  const card=el('div','card');
+  card.append(el('p','st',msg));
+  const a=el('a','btn');a.href=directLink(r.id,r.n);a.target='_blank';a.rel='noopener noreferrer';a.innerHTML=ico;a.append(' Videoyu tarayıcıda aç');
+  card.append(a,el('p','meta','Açılınca videodaki ⋮ menüsünden İndir\'i seç.'));
+  out.replaceChildren(card);
+}
+let busy=false;
+async function save(url,name,btn,bar,st){
+  if(busy)return;busy=true;btn.disabled=true;bar.hidden=false;st.textContent='İndiriliyor…';
+  try{
+    const res=await fetch(url,{referrerPolicy:'no-referrer'});
+    if(!res.ok)throw new Error(res.status);
+    const total=+res.headers.get('content-length')||0;let got=0;const parts=[];
+    const rd=res.body.getReader();
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
+      bar.firstChild.style.width=total?Math.round(got*100/total)+'%':'50%';
+      st.textContent='İndiriliyor… '+mb(got)+(total?' / '+mb(total):'');}
+    const blob=new Blob(parts,{type:'video/mp4'});const href=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=href;a.download=name;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(href),60000);
+    bar.firstChild.style.width='100%';st.textContent='Kaydedildi: '+name+' ('+mb(blob.size)+'). İndirilenler klasörüne bak.';
+  }catch(err){
+    st.textContent='Doğrudan indirilemedi. Aşağıdaki bağlantıyla tarayıcıda açabilirsin.';
+    const a=el('a','alt','Videoyu tarayıcıda aç');a.href=url;a.target='_blank';a.rel='noopener noreferrer';st.after(a);
+  }finally{busy=false;btn.disabled=false}
+}
+function render(r,videos){
+  out.replaceChildren();
+  videos.forEach((v,i)=>{
+    const fs=(v.formats||[]).filter(x=>x.container==='mp4'&&x.url).sort((a,b)=>(b.bitrate||0)-(a.bitrate||0));
+    if(!fs.length&&v.url)fs.push({url:v.url,container:'mp4'});
+    if(!fs.length)return;
+    const card=el('div','card'),head=el('div','vid'),img=el('img');
+    img.alt='';img.referrerPolicy='no-referrer';if(v.thumbnail_url)img.src=v.thumbnail_url;
+    const info=el('div');info.append(el('b',null,videos.length>1?'Video '+(i+1):'Video'),el('small',null,(v.duration?Math.round(v.duration)+' sn · ':'')+'en iyi '+qname(fs[0])));
+    head.append(img,info);
+    const st=el('p','st'),bar=el('div','bar');bar.hidden=true;bar.append(el('i'));
+    const name='x-'+r.id+(videos.length>1?'-'+(i+1):'')+'.mp4';
+    const main=el('button','btn');main.type='button';main.innerHTML=ico;main.append(' İndir ('+qname(fs[0])+')');
+    main.onclick=()=>save(fs[0].url,name,main,bar,st);
+    card.append(head,main,bar,st);
+    if(fs.length>1){const more=el('div','more');more.append(el('span',null,'Daha küçük dosya:'));
+      fs.slice(1).forEach(fx=>{const b=el('button','chip',qname(fx));b.type='button';b.onclick=()=>save(fx.url,name.replace('.mp4','-'+qname(fx)+'.mp4'),b,bar,st);more.append(b)});
+      card.append(more)}
+    out.append(card);
+  });
+  if(!out.children.length)fallback(r,'Bu gönderide indirilebilir video bulunamadı.');
+  else{const b=out.querySelector('button.btn');if(b)b.focus()}
+}
+async function find(r){
+  out.replaceChildren(el('p','st','Video aranıyor…'));
+  try{
+    const res=await fetch('https://api.fxtwitter.com/2/status/'+r.id);
+    const j=await res.json().catch(()=>null);
+    if(!res.ok||!j||!j.status){fallback(r,res.status===404?'Gönderi bulunamadı. Silinmiş ya da hesap gizli olabilir.':'Video bilgisi alınamadı.');return}
+    const vids=((j.status.media&&j.status.media.videos)||[]);
+    if(!vids.length){fallback(r,'Bu gönderide video yok gibi görünüyor.');return}
+    render(r,vids);
+  }catch(_){fallback(r,'Video servisine ulaşılamadı.')}
 }
 f.addEventListener('submit',ev=>{
-  ev.preventDefault(); e.textContent=''; out.innerHTML='';
+  ev.preventDefault(); e.textContent=''; out.replaceChildren();
   const r=parse(u.value);
   if(!r){e.textContent='Bu bir X gönderi bağlantısına benzemiyor. Örnek: x.com/kullanici/status/123…';return}
-  show(r);
-  const g=document.getElementById('go'); if(g)g.focus();
+  find(r);
 });
 u.addEventListener('paste',()=>setTimeout(()=>{if(parse(u.value))f.requestSubmit()},0));
-c.addEventListener('click',()=>{u.value='';out.innerHTML='';e.textContent='';u.focus()});
+c.addEventListener('click',()=>{u.value='';out.replaceChildren();e.textContent='';u.focus()});
 }
 </script>
 </body>
